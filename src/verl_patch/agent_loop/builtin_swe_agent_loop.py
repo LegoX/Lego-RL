@@ -924,7 +924,19 @@ class BuiltinSWEAgentLoop(AgentLoopBase):
 
                 else:
                     reward = verifier_reward
-                    trial_reason = TerminationReason.AGENT_COMPLETED
+                    # An adapter may enforce its own per-harness step budget.
+                    # Do not depend on the process-wide HARBOR_AGENT_MAX_ITERATIONS
+                    # for this signal (mixed harnesses can have different limits).
+                    agent_metadata = (
+                        getattr(getattr(results, "agent_result", None), "metadata", None)
+                        or {}
+                    )
+                    trial_reason = (
+                        TerminationReason.MAX_TURNS_REACHED
+                        if agent_metadata.get("termination_reason")
+                        == TerminationReason.MAX_TURNS_REACHED
+                        else TerminationReason.AGENT_COMPLETED
+                    )
                     logger.debug("%s success  reward=%.3f", prefix, reward)
                     terminal_commit = True
                     break

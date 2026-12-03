@@ -444,6 +444,8 @@ def infer_implicit_harness_name(harbor_cfg: Mapping[str, Any]) -> str:
         return "claude_code"
     if "codex" in descriptor:
         return "codex"
+    if "deepseek_harness" in descriptor or "deepseek-harness" in descriptor:
+        return "dsh"
     if "opencode" in descriptor:
         return "opencode"
     if "openhands_sdk" in descriptor or "openhands-sdk" in descriptor:
@@ -869,6 +871,9 @@ def inject_harness_endpoint(
     if "opencode" in descriptor:
         agent_env["HOSTED_VLLM_BASE_URL"] = openai_base
         agent_env.setdefault("HOSTED_VLLM_API_KEY", openai_api_key)
+    if definition.name == "dsh" or "deepseek_harness" in descriptor or "deepseek-harness" in descriptor:
+        agent_env["DSH_BASE_URL"] = openai_base
+        agent_env.setdefault("DSH_PROXY_API_KEY", openai_api_key)
     if "codex" in descriptor:
         # Codex CLI speaks ONLY the Responses API and appends "/responses" to
         # OPENAI_BASE_URL, so the per-session ".../sess/{id}/v1" is exactly the
