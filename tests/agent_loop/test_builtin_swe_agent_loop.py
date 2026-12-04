@@ -8,6 +8,7 @@ from verl_patch.agent_loop.builtin_swe_agent_loop import BuiltinSWEAgentLoop
 
 
 CURRENT_LOOP_CONFIGS = (
+    "src/verl_patch/config/agent_loop_config_dsh.yaml",
     "src/verl_patch/config/agent_loop_config_cx.yaml",
     "src/verl_patch/config/agent_loop_config_oh.yaml",
     "src/verl_patch/config/agent_loop_config_cc.yaml",
@@ -130,6 +131,27 @@ def make_loop(tmp_path):
     loop.val_pod_active_deadline = None
     loop.val_agent_max_timeout = None
     return loop
+
+
+@pytest.mark.asyncio
+async def test_adapter_budget_reason_survives_without_global_turn_limit(tmp_path, monkeypatch):
+    from verl_patch.agent_loop import builtin_swe_agent_loop as module
+
+    completed = result()
+    completed.agent_result = SimpleNamespace(metadata={"termination_reason": "max_turns_reached"})
+    FakeTrial.configs = []
+    FakeTrial.results = [completed]
+    monkeypatch.setattr(module, "Trial", FakeTrial)
+    monkeypatch.setattr(module, "TrialConfig", FakeTrialConfig)
+    loop = make_loop(tmp_path)
+    reward, reason, _ = await loop._run_harbor_trial(
+        task_path="/tasks/example", global_steps=0,
+        sampling_params={"temperature": 1.0}, proxy=FakeProxy(), metrics={},
+        harness_selection=SimpleNamespace(definition=loop.harnesses["openhands_sdk"], source="default"),
+    )
+    assert reason == "max_turns_reached"
+    assert reward == 1.0
+    assert len(FakeTrial.configs) == 1
 
 
 @pytest.mark.parametrize("config_path", CURRENT_LOOP_CONFIGS)

@@ -30,6 +30,8 @@ Each run follows the same loop: an agent works on a repository task in a fresh
 [Harbor](https://github.com/Elvin-Yiming-Du/harbor) sandbox, the task's verifier supplies the reward, and verl
 updates the policy from the captured trajectory.
 
+DeepSeek Harness setup and training configuration are documented in the [DSH adapter guide](docs/dsh-adaptation.md).
+
 ## News
 
 - [2026/10/08] **Codex training dashboard.** The dedicated

@@ -91,4 +91,4 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "verl_patch" = ["config/*.yaml"]
-"harbor_patch" = ["**/*.j2"]
+"harbor_patch" = ["**/*.j2", "**/*.mjs"]

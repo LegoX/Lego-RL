@@ -198,13 +198,36 @@ fi
 # --- 6. AGENT_NAME × scaffold ── §4.2 env_setup avalanche / factory dispatch ───────────
 _an="$(_lc "${AGENT_NAME:-}")"
 case "$_sc" in
-    ohsdk|oh|cc|oc|cx|mixed)   # null makes Harbor honor the patched import_path
+    ohsdk|oh|cc|oc|cx|dsh|mixed)   # null makes Harbor honor the patched import_path
         { [ -z "$_an" ] || [ "$_an" = null ]; } && _pf_ok "AGENT_NAME=null ✓ ($_sc uses import_path)" \
             || _pf_fatal "SCAFFOLD=$_sc but AGENT_NAME='$AGENT_NAME' non-null → uses in-pod venv install, no-egress cluster will fail → env_setup avalanche" ;;
     "")         : ;;
-    *)          _pf_warn "unknown SCAFFOLD='$_sc' (supports ohsdk|oh|cc|oc|cx|mixed)" ;;
+    *)          _pf_warn "unknown SCAFFOLD='$_sc' (supports ohsdk|oh|cc|oc|cx|dsh|mixed)" ;;
 esac
 # backend=docker: currently only oh_docker loop config, cc/oc on docker not wired up
+if [ "$_sc" = dsh ]; then
+    if "${PYTHON_BIN:-python3}" - <<'PY'
+import os
+for key in ("TOP_P", "VAL_TOP_P", "HARBOR_AGENT_TOP_P"):
+    if float(os.environ.get(key, "1.0")) != 1.0:
+        raise SystemExit(f"DSH MVP requires {key}=1.0; pinned DSH has no top_p call control")
+if os.environ.get("HARBOR_AGENT_VERSION", "0.2.2-alpha.2") != "0.2.2-alpha.2":
+    raise SystemExit("DSH runtime version must be 0.2.2-alpha.2")
+if int(os.environ.get("HARBOR_COMPACTION_MAX", "0")) > 0:
+    raise SystemExit("DSH MVP disables compaction; HARBOR_COMPACTION_MAX must be 0")
+window = int(os.environ.get("DSH_CONTEXT_WINDOW", "65536"))
+output = int(os.environ.get("DSH_MAX_OUTPUT_TOKENS", "8192"))
+capacity = int(os.environ.get("ROLLOUT_MAX_MODEL_LEN", str(window)))
+if not 0 < output < window <= capacity:
+    raise SystemExit("Require 0 < DSH_MAX_OUTPUT_TOKENS < DSH_CONTEXT_WINDOW <= ROLLOUT_MAX_MODEL_LEN")
+PY
+    then
+        _pf_ok "DSH pinned version, sampling and context limits ✓"
+    else
+        _pf_fatal "DSH scaffold configuration is unsupported (see error above)"
+    fi
+fi
+
 if [ "$(_lc "${BACKEND:-k8s}")" = docker ]; then
     case "$_sc" in
         oh|ohsdk) _pf_ok "backend=docker + $_sc ✓ (RemoteDockerEnvironment + oh_docker loop)" ;;
