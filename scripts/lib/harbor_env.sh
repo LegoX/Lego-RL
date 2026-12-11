@@ -70,11 +70,15 @@ case "$SCAFFOLD" in
     export HARBOR_OPENAI_API_KEY="${HARBOR_OPENAI_API_KEY:-sk-dummy}"
     export CODEX_REASONING_EFFORT="${CODEX_REASONING_EFFORT:-medium}"
     _loop_default="agent_loop_config_cx.yaml"; : "${ENABLE_R3:=True}" ;;
+  dsh)
+    source "$REPO_ROOT/scripts/templates/scaffold/dsh.env"
+    export DSH_BINARY DSH_CONTEXT_WINDOW DSH_MAX_OUTPUT_TOKENS HARBOR_AGENT_TOP_P
+    _loop_default="agent_loop_config_dsh.yaml"; : "${ENABLE_R3:=False}" ;;
   mixed)  # Per-sample selection; each complete runtime definition lives in mixed YAML.
     : "${HARBOR_AGENT_NAME:=null}"
     : "${HARBOR_VAL_HARNESS:=openhands_sdk}"
     _loop_default="agent_loop_config_mixed.yaml"; : "${ENABLE_R3:=True}" ;;
-  *) echo "[harbor_env][FATAL] unknown SCAFFOLD='$SCAFFOLD' (supports ohsdk|oh|cc|oc|cx|mixed)" >&2; return 1 2>/dev/null || exit 1 ;;
+  *) echo "[harbor_env][FATAL] unknown SCAFFOLD='$SCAFFOLD' (supports ohsdk|oh|cc|oc|cx|dsh|mixed)" >&2; return 1 2>/dev/null || exit 1 ;;
 esac
 export HARBOR_AGENT_NAME HARBOR_AGENT_IMPORT_PATH HARBOR_AGENT_RUNTIME_IMAGE \
        HARBOR_AGENT_RUNTIME_MOUNT_PATH HARBOR_AGENT_RUNTIME_IMAGE_SUBPATH HARBOR_AGENT_VERSION ENABLE_R3

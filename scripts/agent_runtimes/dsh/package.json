@@ -1,0 +1,8 @@
+{
+  "name": "lego-rl-dsh-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.2.2-alpha.2"
+  }
+}
